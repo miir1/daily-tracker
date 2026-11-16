@@ -34,6 +34,8 @@ function run(storeName, mode, fn) {
     const req = fn(tx.objectStore(storeName));
     tx.oncomplete = () => resolve(req ? req.result : undefined);
     tx.onerror = () => reject(tx.error);
+    // 저장 공간 부족 등으로 취소되면 오류로 알린다 (조용히 멈추지 않게)
+    tx.onabort = () => reject(tx.error || new Error('저장이 취소됨'));
   }));
 }
 

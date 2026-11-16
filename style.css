@@ -148,10 +148,10 @@ input[type="text"], input[type="number"] {
 .btn { width: 100%; text-align: left; }
 .page-title { min-height: 44px; display: flex; align-items: center; font-weight: 600; }
 
-/* 하단 탭 4개 */
+/* 하단 탭 5개 */
 .tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 3;
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(5, 1fr);
   background: var(--card); border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);
 }
@@ -265,3 +265,40 @@ select { font: inherit; color: inherit; width: 100%; min-height: 44px; padding: 
 .num-label { white-space: nowrap; }
 .cal-cell.rest { border-style: dashed; }
 .pref-label small { display: block; font-size: 12px; margin-top: 2px; }
+
+/* ---------- 목표 캘린더 ---------- */
+.goal-row { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 0; border-top: 1px solid var(--line); }
+#today-plan .goal-row:first-child, #plan-list .goal-row:first-child { border-top: none; }
+.goal-row .check-text { flex: 1; min-width: 0; }
+.goal-row.done .check-text > span { color: var(--muted); text-decoration: line-through; }
+.goal-time { width: auto; min-width: 44px; font-size: 13px; }
+.goal-time:empty { min-width: 0; width: 0; }
+.goal-check { width: 26px; height: 26px; margin: 0 6px; flex: none; accent-color: var(--accent); }
+.goal-num { display: flex; align-items: center; gap: 4px; flex: none; }
+.goal-val {
+  min-width: 64px; min-height: 40px; padding: 0 4px; cursor: pointer;
+  border: none; background: none; font-variant-numeric: tabular-nums; font-size: 14px;
+}
+.goal-edit-link { display: block; margin: 6px 0 4px auto; }
+.goal-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; margin-top: 8px; border-top: 1px solid var(--line); }
+.goal-form .wide { grid-column: 1 / -1; }
+.goal-form input[type="time"] {
+  width: 100%; min-height: 44px; padding: 8px 10px; font: inherit; color: inherit;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
+}
+.goal-limit { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; }
+.goal-limit input { width: 20px; height: 20px; accent-color: var(--accent); }
+.plan-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; line-height: 1.1; }
+.plan-cell small { font-size: 10px; opacity: .85; }
+.cal-cell.planned { border-color: var(--accent); }
+.cal-cell.selected { box-shadow: inset 0 0 0 2px var(--accent); }
+.cal-cell.selected.is-today { outline-color: var(--accent); }
+.h2-btn { min-height: 30px; min-width: 0; float: right; font-weight: 400; color: var(--text); }
+.error-bar {
+  position: fixed; left: 8px; right: 8px; bottom: calc(60px + env(safe-area-inset-bottom)); z-index: 5;
+  background: var(--text); color: var(--bg); border-radius: 8px; padding: 10px 12px; font-size: 14px; cursor: pointer;
+}
+/* 목표 탭 목록: 글이 좁아지지 않게 버튼들은 둘째 줄로 */
+#plan-list .goal-row { flex-wrap: wrap; row-gap: 2px; }
+#plan-list .goal-row .check-text { flex: 1 1 calc(100% - 60px); }
+#plan-list .goal-row .goal-num, #plan-list .goal-row .goal-check { margin-left: auto; }

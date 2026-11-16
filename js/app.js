@@ -8,6 +8,7 @@ import { renderWorkoutCard, walkTarget, isWorkoutDay } from './workout.js';
 import { renderWeekly, initWeekly } from './weekly.js';
 import { renderStats, initStats } from './stats.js';
 import { renderSettings, initSettings, applyTheme } from './settings.js';
+import { renderPlanCard, renderPlan, initPlan, setPlanDate } from './plan.js';
 
 const $ = sel => document.querySelector(sel);
 
@@ -233,6 +234,8 @@ function renderNumbers() {
       record.numbers[n.id] = Math.max(n.min ?? 0, next);
       show();
       await save(record);
+      // 목표 중 이 숫자 칸과 연결된 것(코딩·게임 시간)도 같이 갱신
+      if ((record.plan || []).some(g => g.link === n.id)) renderPlanCard($('#today-plan'), $('#today-plan-count'), viewDate, record, goPlan, renderNumbers);
     };
     minus.addEventListener('click', () => change(-n.step));
     plus.addEventListener('click', () => change(n.step));
@@ -396,10 +399,17 @@ function renderBottom() {
   };
 }
 
+// 오늘 탭 → 목표 탭의 그 날짜로
+async function goPlan(date) {
+  setPlanDate(date);
+  await showView('view-plan');
+}
+
 async function openDate(date) {
   viewDate = date;
   [record, nextRecord] = await Promise.all([loadRecord(date), loadRecord(addDays(date, 1))]);
   renderTodayTasks();
+  await renderPlanCard($('#today-plan'), $('#today-plan-count'), date, record, goPlan, renderNumbers);
   renderSchedule();
   await renderWorkout();
   await renderChecks();
@@ -416,6 +426,7 @@ async function showView(viewId) {
   document.querySelectorAll('.view').forEach(v => { v.hidden = v.id !== viewId; });
   window.scrollTo(0, 0);
   if (viewId === 'view-today') { renderBackupBanner(); await openDate(viewDate); }
+  if (viewId === 'view-plan') await renderPlan();
   if (viewId === 'view-weekly') await renderWeekly();
   if (viewId === 'view-stats') await renderStats();
   if (viewId === 'view-settings') { renderLastBackup(); renderPrivateStatus(); await renderSettings(); }
@@ -462,7 +473,7 @@ function initBackup() {
     if (!file) return;
     try {
       const r = await importJSON(file);
-      showResult(`가져오기 완료 · 새로 추가 ${r.added}일 · 갱신 ${r.updated}일 · 기존 유지 ${r.kept}일`);
+      showResult(`가져오기 완료 · 새로 추가 ${r.added}일 · 갱신 ${r.updated}일 · 기존 유지 ${r.kept}일 · 설정 ${r.settings}개 복원`);
       // 백업에 비공개 항목·항목 편집·설정이 들어 있었을 수 있으니 항목 목록도 다시 만든다
       await buildConfig();
       applyTheme();
@@ -556,29 +567,50 @@ async function init() {
   initPrivateItems();
   initMeals();
   initWeekly();
+  initPlan();
   // 달력에서 날짜를 누르면 오늘 탭에서 그날 기록을 연다
   initStats(async date => { viewDate = date; await showView('view-today'); });
   // 설정이 바뀌면 (항목·요일·목표) 오늘 탭 내용도 다시 그린다
   initSettings(async () => { await openDate(viewDate); });
   renderBackupBanner();
 
-  // 앱을 켜 둔 채 자정이 지나면, 다시 화면을 볼 때 날짜를 새로 맞춘다.
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') return;
+  // 앱을 켜 둔 채 자정이 지나면 날짜를 새로 맞춘다 (다시 화면을 볼 때 + 1분마다).
+  const checkDayChange = () => {
     const now = todaySeoul();
     if (now !== state.today) {
       const wasToday = viewDate === state.today;
       state.today = now;
       if (wasToday) viewDate = now;
       showView(currentView);
+      return true;
     }
+    return false;
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') checkDayChange();
   });
 
   // 시간표의 '지금' 칸은 1분마다 갱신
-  setInterval(() => { if (viewDate === state.today) renderSchedule(); }, 60 * 1000);
+  setInterval(() => {
+    if (document.visibilityState === 'visible' && checkDayChange()) return;
+    if (viewDate === state.today) renderSchedule();
+  }, 60 * 1000);
 
   await openDate(state.today);
 }
+
+// 저장 실패 등 예상 못 한 오류는 조용히 묻히지 않게 화면 아래에 띄운다
+window.addEventListener('unhandledrejection', e => {
+  let bar = document.getElementById('error-bar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'error-bar';
+    bar.className = 'error-bar';
+    bar.addEventListener('click', () => bar.remove());
+    document.body.appendChild(bar);
+  }
+  bar.textContent = `저장·처리 실패: ${e.reason?.message || e.reason || '알 수 없음'} (눌러서 닫기)`;
+});
 
 init().catch(err => {
   document.body.innerHTML = `<p style="padding:16px">불러오기 실패: ${err.message}<br>

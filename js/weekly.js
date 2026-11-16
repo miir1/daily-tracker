@@ -32,7 +32,8 @@ export function weekMetrics(ws, days, today) {
   const wPrev = avgWeight(addDays(ws, -7), addDays(ws, -1));
 
   // 운동 완료율: workout 체크한 날 ÷ 그 주의 쉬는 날 아닌 날 수 (기본 5일)
-  const activeDays = week.filter(d => !isRestDay(d)).length || 7;
+  // 이번 주는 오늘까지만 센다 (월요일에 20% 넘을 수 없던 문제)
+  const activeDays = upToToday.filter(d => !isRestDay(d)).length || 1;
   const workoutDays = recs.filter(r => r.checks?.workout && !isRestDay(r.date)).length;
 
   // 매매 규칙 준수율: 평일 매매 항목 4개 완료 수 ÷ 전체 수 (오늘까지 지난 평일만)
@@ -136,7 +137,7 @@ function renderIdeas(ideas) {
     const row = document.createElement('div');
     row.className = 'idea-row';
     row.innerHTML = `<div class="check-text"><span>${esc(idea.text)}</span>
-      <small>${idea.createdAt} 적음 · ${age}일 지남${ready ? ' · <b>결정 가능</b>' : ` · ${COOLDOWN_DAYS - age}일 남음`}</small></div>`;
+      <small>${esc(idea.createdAt)} 적음 · ${age}일 지남${ready ? ' · <b>결정 가능</b>' : ` · ${COOLDOWN_DAYS - age}일 남음`}</small></div>`;
     if (ready) {
       const btns = document.createElement('div');
       btns.className = 'idea-btns';
@@ -161,7 +162,7 @@ function renderIdeas(ideas) {
 
   const past = $('#idea-decided');
   past.innerHTML = decided.map(i =>
-    `<div class="idea-row"><div class="check-text"><span>${esc(i.text)}</span><small>${i.status === 'done' ? '실행' : '폐기'} · ${i.decidedAt}</small></div></div>`).join('');
+    `<div class="idea-row"><div class="check-text"><span>${esc(i.text)}</span><small>${i.status === 'done' ? '실행' : '폐기'} · ${esc(i.decidedAt)}</small></div></div>`).join('');
   $('#idea-decided-wrap').hidden = !decided.length;
 }
 

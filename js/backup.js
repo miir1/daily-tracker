@@ -46,20 +46,30 @@ export async function importJSON(file) {
   if (!data || data.app !== APP_ID || !Array.isArray(data.days)) {
     throw new Error('데일리 체크 백업 파일이 아닙니다.');
   }
-  const result = { added: 0, updated: 0, kept: 0 };
+  const result = { added: 0, updated: 0, kept: 0, settings: 0 };
   for (const store of STORES) {
     const incoming = Array.isArray(data[store]) ? data[store] : [];
     const keyName = KEY[store];
     const existing = new Map((await getAllFrom(store)).map(r => [r[keyName], r]));
     for (const rec of incoming) {
-      if (rec == null || rec[keyName] == null) continue;
+      if (rec == null || typeof rec !== 'object' || rec[keyName] == null) continue;
       if (store === 'settings' && rec.key === 'lastBackup') continue;
+      // 하루 기록은 날짜 형식과 기본 칸 모양이 맞는 것만 받는다 (깨진 파일이 화면을 망가뜨리지 않게)
+      if (store === 'days') {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(rec.date)) continue;
+        for (const k of ['tasks', 'meals', 'plan']) if (k in rec && !Array.isArray(rec[k])) delete rec[k];
+        for (const k of ['checks', 'numbers', 'workout']) if (k in rec && (typeof rec[k] !== 'object' || rec[k] === null)) delete rec[k];
+      }
       const mine = existing.get(rec[keyName]);
       let take;
       if (!mine) take = true;
+      // 설정(항목 편집·운동 목표·요일 기본 계획 등)은 수정 시각이 없어서, 백업 쪽을 그대로 되살린다.
+      // (새 기기에서 앱을 한 번 켜면 기본값이 먼저 저장돼 버려서, 비교하면 백업이 늘 지던 문제)
+      else if (store === 'settings') take = true;
       // updatedAt은 "2026-10-12T21:35:00+09:00" 형식이라 글자 비교만으로 시간 순서가 맞다.
       else take = (rec.updatedAt || '') > (mine.updatedAt || '');
       if (take) await putInto(store, rec);
+      if (store === 'settings' && take) result.settings++;
       if (store === 'days') {
         if (!mine) result.added++;
         else if (take) result.updated++;
@@ -86,7 +96,7 @@ export async function exportCSV(config) {
   for (const d of days) for (const id of Object.keys(d.checks || {})) if (!checkIds.includes(id)) checkIds.push(id);
   const numIds = ['tasks_done', 'rule_violations', 'game_hours', 'sleep_hours', 'coding_minutes', 'weight'];
 
-  const header = ['date', ...checkIds, ...numIds, 'tasks', 'meals', 'note', 'updatedAt'];
+  const header = ['date', ...checkIds, ...numIds, 'tasks', 'meals', 'plan', 'note', 'updatedAt'];
   const lines = [header.join(',')];
   for (const d of days) {
     const row = [
@@ -96,6 +106,7 @@ export async function exportCSV(config) {
       ...numIds.map(id => d.numbers?.[id]),
       (d.tasks || []).filter(t => t.text).map(t => (t.done ? '[v] ' : '[ ] ') + t.text).join(' / '),
       (d.meals || []).map(m => `${m.time || '--:--'} ${m.kind} ${m.text}`).join(' / '),
+      (d.plan || []).map(g => `${g.cat} ${g.text}` + (g.target == null ? (g.got ? ' [v]' : ' [ ]') : ` ${g.got || 0}/${g.target}${g.unit || ''}${g.limit ? ' 이하' : ''}`)).join(' / '),
       d.note,
       d.updatedAt,
     ];

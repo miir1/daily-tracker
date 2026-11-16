@@ -39,6 +39,11 @@
         <div id="today-tasks"></div>
       </section>
 
+      <section class="card">
+        <h2>오늘 목표 <span id="today-plan-count" class="h2-note"></span></h2>
+        <div id="today-plan"></div>
+      </section>
+
       <details id="schedule" class="schedule">
         <summary><span id="schedule-now"></span><span class="group-count">시간표</span></summary>
         <div id="schedule-list"></div>
@@ -78,6 +83,49 @@
         <div id="tomorrow-tasks" class="text-inputs"></div>
         <h2>한 줄 메모</h2>
         <input id="note" type="text" maxlength="120" placeholder="선택">
+      </section>
+    </section>
+
+    <section id="view-plan" class="view" hidden>
+      <header class="top">
+        <div class="date-nav">
+          <button id="plan-month-prev" type="button" aria-label="이전 달">‹</button>
+          <span id="plan-month-label"></span>
+          <button id="plan-month-next" type="button" aria-label="다음 달">›</button>
+        </div>
+      </header>
+      <section class="card">
+        <h2>목표 캘린더 <button id="plan-go-today" class="icon-btn h2-btn" type="button">오늘</button></h2>
+        <div id="plan-calendar" class="calendar"></div>
+        <p class="muted small">칸 숫자 = 지난 날·오늘은 달성/전체, 앞으로의 날은 세운 개수. 날짜를 누르면 아래에서 고칩니다.</p>
+      </section>
+      <section class="card">
+        <h2><span id="plan-day-label"></span> <span id="plan-day-count" class="h2-note"></span></h2>
+        <div id="plan-list"></div>
+        <div class="goal-form">
+          <label class="field"><span>분류</span><select id="goal-cat"></select></label>
+          <label class="field"><span>시각 (선택)</span><input id="goal-time" type="time"></label>
+          <label class="field wide"><span>할 것</span><input id="goal-text" type="text" maxlength="60" placeholder="예: 영어 단어, 걷기, 점심, 과자"></label>
+          <label class="field"><span>얼마만큼 (선택)</span><input id="goal-target" type="number" inputmode="decimal" min="0" step="any" placeholder="비우면 체크만"></label>
+          <label class="field"><span>단위</span><input id="goal-unit" type="text" maxlength="8" placeholder="분, 쪽, 개, g"></label>
+          <label class="goal-limit wide"><input id="goal-limit" type="checkbox"> 넘지 않기 (간식 2개 이하처럼)</label>
+        </div>
+        <div class="editor-btns">
+          <button id="goal-add" class="btn primary" type="button">추가</button>
+          <button id="goal-cancel" class="btn" type="button" hidden>수정 취소</button>
+        </div>
+      </section>
+      <section class="card">
+        <h2>반복 계획</h2>
+        <p id="plan-tpl-status" class="muted small"></p>
+        <div class="button-col">
+          <button id="plan-tpl-recommend" class="btn primary" type="button">추천 계획 받기 (모든 요일 기본으로)</button>
+          <button id="plan-copy-prev" class="btn" type="button">전날 목표 복사해 오기</button>
+          <button id="plan-tpl-load" class="btn" type="button">요일 기본 계획 넣기</button>
+          <button id="plan-tpl-save" class="btn" type="button">이 계획을 요일 기본으로 저장</button>
+          <button id="plan-tpl-clear" class="btn" type="button">이 요일 기본 계획 지우기</button>
+        </div>
+        <p class="muted small">요일 기본으로 저장해 두면, 그 요일 오늘 탭에 '기본 넣기' 버튼이 나옵니다.</p>
       </section>
     </section>
 
@@ -199,6 +247,7 @@
 
   <nav class="tabs">
     <button class="tab active" data-view="view-today" type="button">오늘</button>
+    <button class="tab" data-view="view-plan" type="button">목표</button>
     <button class="tab" data-view="view-weekly" type="button">주간 점검</button>
     <button class="tab" data-view="view-stats" type="button">기록·통계</button>
     <button class="tab" data-view="view-settings" type="button">설정</button>
