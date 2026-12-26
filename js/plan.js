@@ -92,7 +92,6 @@ const tplGoal = ({ cat, text, time, target, unit, limit, link, step, note }) =>
 
 // ---------- Claude 추천 기본 계획 (2026-11-16) ----------
 // 지금 항목·시간표(items.json)와 겹치지 않게 '얼마만큼'만 정함. 쉬는 요일·걷기 목표는 지금 설정을 따른다.
-// 매매 쉬는 기간(2026-11-14~12-31)이라 평일 아침 매매 칸을 읽기 공부로 씀.
 export async function recommendedTemplates() {
   const walkMin = (await walkTarget(state.today)) || 20;
   const rest = state.prefs?.restDays || [0, 6];
